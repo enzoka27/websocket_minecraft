@@ -3,7 +3,22 @@ const wss = new WebSocketServer({port: 19131})
 let chat_messages = [];
 const fs = require('fs');
 const axios = require('axios');
+const { timeStamp } = require('console');
+const { text } = require('stream/consumers');
 require('dotenv').config();
+
+function getSafeTimestamp() {
+    const now = new Date();
+
+    const day = String(now.getDate()).padStart(2, '0');
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const year = now.getFullYear();
+
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+
+    return `${day}-${month}-${year}_${hours}h${minutes}`;
+}
 
 wss.on('connection', function(socket){
     const subscribe = {
@@ -26,22 +41,15 @@ wss.on('connection', function(socket){
 } );
 async function saveAndSend() {
     if (chat_messages.length === 0) return;
-    const date = new Date();
-    const day = date.getDate();
-    const month = date.getMonth();
-    const year = date.getFullYear();
-    const hour = date.getHours();
-    const minute = date.getMinutes();
+    const safeTimeStamp = getSafeTimestamp();
     const url = process.env.DISCORD_LINK;
-    fs.writeFileSync(`./logs/chat_log_${day}-${month+1}-${year}-${hour}h${minute}`, chat_messages.join('\n'));
+    fs.writeFileSync(`./logs/chat_log_${safeTimeStamp}`, chat_messages.join('\n'));
     const body = {
         embeds: [{
             title: 'Log do chat Minecraft',
             description: chat_messages.join('\n'),
             color: 0xFFFFFF,
-            footer: {
-                text: `${day}/${month+1}/${year}, ${hour}h${minute}`
-            }
+            timestamp: new Date()
         }]
     };
     await axios.post(url, body);
